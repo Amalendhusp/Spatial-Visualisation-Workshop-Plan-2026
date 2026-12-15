@@ -28,7 +28,8 @@
 
 ### Open work and limits
 
-- Actual Google OAuth redirect and direct HTTP API tests with signed JWTs were not run; the role tests used synthetic Auth rows and SQL role/JWT impersonation. Google provider configuration is not yet verified.
+- Actual Google OAuth redirect and direct HTTP API tests with signed JWTs were not run; the role tests used synthetic Auth rows and SQL role/JWT impersonation.
+- 15 December: corrected the Researcher Console so Google sign-in appears on the opening Participants screen without selecting a participant. V3 now checks the provider setting before redirecting and shows an authorization state for the signed-in Google account. A browser check confirmed the button and the provider-disabled message. The development Auth settings endpoint returned `external.google: false`, so real Google OAuth is blocked until the provider is configured with Google OAuth credentials and an allowed redirect URL. The local test copy contains only the development URL and public publishable key; it is not committed to GitHub.
 - The synthetic storage object was metadata-only; private package upload/download bytes were exercised by the adapter mock, not against live Storage.
 - Cloud attachment/PNG uploads and verified manifest checksums are not implemented; the pre-existing local PNG export remains intact. Continuous interaction capture, visual checkpoints, replay, timelapse export, and the Transcript Analysis connector are designed but not implemented.
 - Cloud drafts do not yet have the V3 IndexedDB write queue or offline retry recovery. Existing manual JSON saves remain available. The complete cloud flow is limited to Task 1B plus optional pre/post tests; Stage 1A is explicitly unfinished in the supplied package builder.
