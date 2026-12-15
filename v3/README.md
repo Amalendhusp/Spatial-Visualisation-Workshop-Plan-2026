@@ -14,6 +14,8 @@ Serve `app/` on a local HTTP server and open `participant-page_3.html` or `flat-
 4. Copy `app/cloud-config.example.js` to `app/cloud-config.js` and fill in only the development URL, publishable key, and development participant URL. Do not commit the filled configuration or any secret key.
 5. In the Researcher Console, add a synthetic participant with the exact Google account email, configure Task 1B, and publish. The participant opens the assignment link and signs in with that Google account. All cloud calls require an authenticated session.
 
+The Researcher Console now shows **Sign in with Google** on its opening Participants screen when V3 cloud configuration is present. The offline build shows an Offline mode notice. A separate local test copy is in `../flat-form-v3-researcher-test/app/` with only the development project's public URL and publishable key. On 15 December 2026, the development project's public Auth settings reported `external.google: false`; the sign-in button therefore reports that the Google provider must be enabled, and a real OAuth redirect cannot yet be tested. Do not use a real participant account for development testing.
+
 The researcher answer key is stored in `v3_assignment_keys`. Participant packages use neutral panel IDs and omit target/distractor roles, stage build metadata, solution images, and gated stage assets. Publishing currently accepts Task 1B with optional pre/post tests. Other assigned stages must use the existing standalone JSON path until their asset release rules are implemented.
 
 ## Scope and status
