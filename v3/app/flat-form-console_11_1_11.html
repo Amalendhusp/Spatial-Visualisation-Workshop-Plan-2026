@@ -2798,7 +2798,7 @@ function buildPackageFileName(pkg){
 // arrives here by itself, is rebuilt into the same full returned package a file would have been, and goes through the SAME import
 // code (importParticipantData) — so review, analysis and export behave exactly as with a returned file. Nothing is drawn unless
 // cloud-config.js exists.
-const CLOUDUI = { started:false, user:null, sessions:{}, states:{}, archived:{}, pkgPromise:{}, lastApplied:{}, busy:'', message:'', last:null, rerenderT:0, unsub:null };
+const CLOUDUI = { started:false, user:null, authorized:false, sessions:{}, states:{}, archived:{}, pkgPromise:{}, lastApplied:{}, busy:'', message:'', last:null, rerenderT:0, unsub:null };
 function cloudOn(){ return !!(window.CloudSync && CloudSync.enabled()); }
 function cloudStatusOf(r){
   const st = CLOUDUI.states[r.code]; if(r.closed) return {txt:'closed'+(st?' · data kept until you delete it':''), cls:'wait'};
@@ -2822,12 +2822,13 @@ function cloudPanelInner(p, canExport){
   let h = `<div class="mlabel">☁ Cloud exchange <span class="faint">(no files)</span></div>`;
   if(CLOUDUI.message) h += `<div class="faint mono" style="font-size:11px;margin-top:6px;color:#b3261e">${esc(CLOUDUI.message)}</div>`;
   if(!CLOUDUI.user){
-    h += `<div class="faint mono" style="font-size:11px;margin:6px 0">Sign in with the researcher account you created in your cloud project.</div>
+    if(CloudSync.store().kind==='v3') h += `<div class="faint mono" style="font-size:11px;margin:6px 0">Use your authorized researcher Google account.</div><button class="btn blue" style="margin-top:8px;width:100%;justify-content:center" data-act="cloudGoogleSignIn">Sign in with Google</button>`;
+    else h += `<div class="faint mono" style="font-size:11px;margin:6px 0">Sign in with the researcher account you created in your cloud project.</div>
       <input class="txt" id="cloudEmail" type="email" placeholder="e-mail" autocomplete="username" style="width:100%"><input class="txt" id="cloudPassword" type="password" placeholder="password" autocomplete="current-password" style="width:100%;margin-top:6px" onkeydown="if(event.key==='Enter')cloudSignIn()"><button class="btn blue" style="margin-top:8px;width:100%;justify-content:center" data-act="cloudSignIn">Sign in</button>`;
-    if(CloudSync.store().kind==='v3') h += `<button class="btn ghost" style="margin-top:6px;width:100%;justify-content:center" onclick="CloudSync.store().signInGoogle()">Sign in with Google</button>`;
     return h;
   }
   h += `<div class="faint mono" style="font-size:11px;margin:6px 0">Signed in as ${esc(CLOUDUI.user.email||'')} <button class="btn sm ghost" style="margin-left:6px" data-act="cloudSignOut">Sign out</button></div>`;
+  if(CloudSync.store().kind==='v3' && !CLOUDUI.authorized) return h + `<div style="color:#b3261e;font-size:12px">Researcher authorization is required before publishing or reading evidence.</div>`;
   const canPub = canExport && p && !CLOUDUI.busy;
   h += `<button class="btn blue" style="width:100%;justify-content:center" data-act="cloudPublish" data-id="${pid||''}" ${canPub?'':'disabled'}>☁ Publish to cloud for ${p?esc(p.name):'—'}</button>`;
   if(CloudSync.store().kind==='v3' && p) h += `<div class="faint mono" style="font-size:11px;margin-top:5px">Assigned Google account: ${esc(p.email||'none — add an email to this participant before publishing')}</div>`;
@@ -2841,6 +2842,11 @@ function cloudPanelInner(p, canExport){
   return h;
 }
 function cloudRefreshPanel(){ const el=document.getElementById('cloudPanel'); if(el) el.innerHTML=cloudPanelInner(); }
+function researcherAuthBanner(){
+  if(!cloudOn() || CloudSync.store().kind!=='v3') return `<div class="card" style="margin-bottom:16px"><strong>Offline mode</strong> · Save and open JSON files as before. Google sign-in is available in the configured development test copy.</div>`;
+  const status = CLOUDUI.user ? `${CLOUDUI.authorized?'Authorized researcher':'Google account not authorized for researcher access'} · ${esc(CLOUDUI.user.email||'Google user')}` : 'Sign in to publish assignments and view submitted evidence.';
+  return `<div class="card" id="researcherAuth" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;gap:12px;align-items:center"><div><strong>Researcher cloud access</strong><div class="faint" style="font-size:13px;margin-top:3px">${status}</div></div>${CLOUDUI.user?'<button class="btn ghost sm" data-act="cloudSignOut">Sign out</button>':'<button class="btn blue" data-act="cloudGoogleSignIn">Sign in with Google</button>'}</div>${CLOUDUI.message?`<div style="color:#b3261e;font-size:12px;margin-top:8px">${esc(CLOUDUI.message)}</div>`:''}</div>`;
+}
 function cloudRerenderIfSafe(){
   const a=document.activeElement; if(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
   if(S.rtab!=='analysis' && S.rtab!=='participants') return;
@@ -2849,9 +2855,18 @@ function cloudRerenderIfSafe(){
 }
 async function cloudInit(){
   if(!cloudOn() || CLOUDUI.started) return; CLOUDUI.started = true;
-  try{ CLOUDUI.user = await CloudSync.store().user(); if(CLOUDUI.user) await cloudStartListening(); }
+  try{
+    CLOUDUI.user = await CloudSync.store().user();
+    if(CLOUDUI.user){
+      CLOUDUI.authorized = CloudSync.store().kind==='v3' ? await CloudSync.store().isResearcher() : true;
+      if(CLOUDUI.authorized) await cloudStartListening();
+      else CLOUDUI.message='This Google account is not on the researcher allowlist.';
+    }else if(CloudSync.store().kind==='v3' && !await CloudSync.store().googleAvailable()){
+      CLOUDUI.message='Google sign-in is disabled in Flat-Form-Dev. Enable the provider in Supabase Auth to test this button.';
+    }
+  }
   catch(e){ CLOUDUI.message = 'Cloud: '+(e&&e.message||e); }
-  if(S.rtab==='package') render(); else cloudRefreshPanel();
+  if(S.perspective==='researcher') render(); else cloudRefreshPanel();
 }
 async function cloudStartListening(){
   const rows = await CloudSync.store().listSessions(); rows.forEach(r=>{ CLOUDUI.sessions[r.code]=r; });
@@ -2883,7 +2898,7 @@ async function cloudSignIn(){
   catch(e){ CLOUDUI.message='Sign-in failed: '+(e&&e.message||e); }
   render();
 }
-async function cloudSignOut(){ try{ await CloudSync.store().signOut(); }catch(e){} CLOUDUI.user=null; CLOUDUI.sessions={}; if(CLOUDUI.unsub){ CLOUDUI.unsub(); CLOUDUI.unsub=null; } render(); }
+async function cloudSignOut(){ try{ await CloudSync.store().signOut(); }catch(e){} CLOUDUI.user=null; CLOUDUI.authorized=false; CLOUDUI.sessions={}; CLOUDUI.message=''; if(CLOUDUI.unsub){ CLOUDUI.unsub(); CLOUDUI.unsub=null; } render(); }
 async function cloudPublish(pid){
   const p=S.participants.find(x=>x.id===pid); if(!p) return;
   const label=p.code||p.id;
@@ -3050,7 +3065,7 @@ function tabAnalysis(){
 
 function renderResearcher(){
   let inner = S.rtab==='participants'?tabParticipants():S.rtab==='tasks'?tabTasks():S.rtab==='assign'?tabAssign():S.rtab==='package'?tabPackage():tabAnalysis();
-  root.innerHTML=researcherShell(inner);
+  root.innerHTML=researcherShell(researcherAuthBanner()+inner);
 }
 
 /* participant */
@@ -3381,6 +3396,7 @@ root.addEventListener('click',e=>{
   }
   else if(act==='exportPackage'){exportPackage(id);}
   else if(act==='cloudSignIn'){cloudSignIn();}
+  else if(act==='cloudGoogleSignIn'){CloudSync.store().signInGoogle().catch(e=>{CLOUDUI.message='Google sign-in failed: '+(e&&e.message||e);render();});}
   else if(act==='cloudSignOut'){cloudSignOut();}
   else if(act==='cloudPublish'){cloudPublish(id);}
   else if(act==='cloudCopy'){cloudCopy(el.dataset.code);}
