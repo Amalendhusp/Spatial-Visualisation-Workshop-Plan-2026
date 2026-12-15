@@ -1,0 +1,9 @@
+# Replay and Transcript Analysis integration boundary
+
+The V3 schema includes `v3_interaction_events` and `v3_visual_checkpoints` with assignment IDs, ordered sequence numbers, wall-clock timestamps, and monotonic elapsed time. Capture writers and playback are not part of this first slice. They must be added without changing the existing Panel Studio geometry or completion rules.
+
+For each consented attempt, record the task package hash and app version, a wall-clock anchor plus monotonic offset, viewport, ordered semantic actions, pointer/touch paths, panel transforms, drawing and undo/redo, camera/scroll state, hint origin, focus/visibility changes, stage transitions, and dropped-event counts. Persist chunks locally before upload; use per-chunk hashes and idempotent sequence keys. Capture visual checkpoints after significant actions and at measured intervals. Keep private screenshot or PNG objects in storage and their paths in checkpoint rows. Distinguish unobserved time from participant activity.
+
+The replay renderer must use the matching package/app version, seek from a checkpoint, and apply events in sequence. It should flag missing chunks and mismatched hashes. Timelapse video is a derived reconstruction with explicit original-time to video-time mapping and a visible provenance label; it is not original screen footage. Compare pilot replays with conventional recordings before relying on them as research evidence.
+
+The uploaded Transcript Analysis backend has local `evidence_items`, `excerpts`, `observations`, `codes`, `evidence_codes`, and audit history. An opt-in connector should map an assignment ID plus submission revision and time interval to a local evidence ID, then publish only researcher-selected codes, observations, memo references, and provenance to a researcher-only cloud table. Its current local-only operation and media links must remain functional. Raw audio and entire project databases should not be uploaded by default.
