@@ -128,6 +128,11 @@
     }
     const self = {
       kind:'v3',
+      async googleAvailable() {
+        const settings = await (await request('/auth/v1/settings', {}, false)).json();
+        return settings.external?.google === true;
+      },
+      async isResearcher() { return !!(await rpc('v3_is_researcher')); },
       async user() {
         await finishOAuth();
         if (!await token()) return null;
@@ -143,6 +148,7 @@
         return { signedIn:true };
       },
       async signInGoogle() {
+        if (!await self.googleAvailable()) throw new Error('Google sign-in is not enabled in this development project yet. Enable the Google provider in Supabase Auth.');
         const bytes = new Uint8Array(32); crypto.getRandomValues(bytes);
         const verifier = b64url(bytes);
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
