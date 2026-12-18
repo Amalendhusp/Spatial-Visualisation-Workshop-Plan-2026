@@ -1,6 +1,6 @@
 # Flat↔Form V3 development slice
 
-This directory is the development implementation based on the uploaded Cloud Sync Dev application, with V3 integration in `app/v3-cloud.js` and two SQL migrations. It belongs on GitHub branch `flat-form-v3-integration`; GitHub `main` and the original standalone builds remain untouched.
+This directory is the development implementation based on the uploaded Cloud Sync Dev application, with V3 integration in `app/v3-cloud.js` and three SQL migrations. It belongs on GitHub branch `flat-form-v3-integration`; GitHub `main` and the original standalone builds remain untouched.
 
 ## Run the standalone application
 
@@ -23,3 +23,5 @@ The researcher answer key is stored in `v3_assignment_keys`. Participant package
 The first migration creates the authorization, assignment, private package, draft, submission, audit, and replay placeholder schema. The second validates participant state and prevents static task data or pseudonyms from being overwritten in drafts. Submissions are append-only revisions. Reopening restores an editable draft and preserves earlier revisions.
 
 No production database migration, main-branch merge, or deployment has occurred. The actual OAuth redirect, storage byte transfer, browser-to-Supabase end-to-end flow, attached-file upload, and full-stage cloud support remain to be tested or implemented before real participants are enrolled. See `DEVELOPMENT_LOG.md` and `docs/REPLAY_AND_ANALYSIS.md`.
+
+The discussion draft for an illustrated participant guide and CLO familiarisation is `docs/PARTICIPANT_GUIDE_FRAMEWORK.md`. It separates neutral tool practice from assessed tasks and flags the study-protocol decisions needed before participant wording is final.
